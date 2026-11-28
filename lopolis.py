@@ -77,22 +77,12 @@ class API:
 
         raise LookupError(f"next action {name!r} not found on {path}")
 
-    def _get_next_router_state_tree(self, path: str):
-        next_header_data = self.session.request(path, headers={"rsc": 1, "next-router-prefetch": 1, "next-url": path}, text=True)
-        next_router_state_tree = json.loads(self.session.api._parse_next_js_action_response(str(next_header_data), parse_json=False)[0])['f'][0][0]
-        next_router_state_tree[:] = [x if x != '$undefined' else 'null' for x in next_router_state_tree] # Replace all $undefined with null
-
-        return urllib.parse.quote_plus(json.dumps(next_router_state_tree))
-
     def get_chat_unread_count(self) -> Any:
         return self._request("/api/chat_unread_count")
 
     def get_evaluations(self) -> Any:
         # These headers encode the next js action, so the server knows to respond with the raw data and not the html page
-        headers = {
-            "next-action": self._get_next_action("/evaluations"),
-            "next-router-state-tree": self._get_next_router_state_tree("/evaluations")
-        }
+        headers = {"next-action": self._get_next_action("/evaluations")}
         r = self.session.request("/evaluations", method="POST", headers=headers, text=True)
 
         return self._parse_next_js_action_response(str(r))[1]
@@ -105,10 +95,7 @@ class API:
 
     def get_timetable(self, date: datetime = datetime.today()) -> Any:
         # These headers encode the next js action, so the server knows to respond with the raw data and not the html page
-        headers = {
-            "next-action": self._get_next_action("/timetable"),
-            "next-router-state-tree": self._get_next_router_state_tree("/timetable")
-        }
+        headers = {"next-action": self._get_next_action("/timetable")}
 
         r = self.session.request("/timetable", data=[self._format_date(date)], method="POST", headers=headers, text=True)
 
@@ -121,10 +108,7 @@ class API:
         strdate = self._format_date(date)
 
         # These headers encode the next js action, so the server knows to respond with the raw data and not the html page
-        headers = {
-            "next-action": self._get_next_action("/meals"),
-            "next-router-state-tree": self._get_next_router_state_tree("/meals")
-        }
+        headers = {"next-action": self._get_next_action("/meals")}
 
         r = self.session.request(f"/meals?date={strdate}", data=[{"type": meal_type, "date": strdate, "menu": meal_id}], method="POST", headers=headers, text=True)
 
@@ -133,10 +117,7 @@ class API:
     def unset_meals_menu(self, date: datetime, meal_type = "snack") -> Any:
         strdate = self._format_date(date)
 
-        headers = {
-            "next-action": self._get_next_action("/meals", "unset_meals"),
-            "next-router-state-tree": self._get_next_router_state_tree("/meals")
-        }
+        headers = {"next-action": self._get_next_action("/meals", "unset_meals")}
 
         r = self.session.request(f"/meals?date={strdate}", data=[{"type": meal_type, "date": strdate}], method="POST", headers=headers, text=True)
 
